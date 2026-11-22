@@ -48,16 +48,19 @@ run `update` on the raw output:
   not belong to the change at hand.
 - Verify with `./gradlew validate` before doing anything else.
 
-## 3. Grants for app_user
+## 3. Grants for the app user
 
-The running app connects as `app_user` (see `application-*.yml`), a non-owner
-role. The `ALTER DEFAULT PRIVILEGES ... FOR USER app_user` in
-`data/init-db.sql` does NOT cover new tables: it only applies to objects
-created *by* `app_user`, while Liquibase creates tables as root/admin. Without
-a grant, every query fails with `user app_user does not have SELECT privilege
-on relation <table>`.
+The running app connects as a non-owner role: `chorister.datasource.user.username`
+(`app_user` in development, `CHORISTER_DATABASE_USER_USERNAME` in production, see
+`application-*.yml`). The `ALTER DEFAULT PRIVILEGES` in `data/init-db.sql` does NOT
+cover new tables: it only applies to objects created *by* the app user, while
+Liquibase creates tables as root/admin. Without a grant, every query fails with
+`user <app_user> does not have SELECT privilege on relation <table>`.
 
-So after the table changesets, always append a changeset granting access:
+So after the table changesets, always append a changeset granting access. The
+grantee is the `${username}` changelog parameter, resolved by Spring Boot from
+`chorister.datasource.user.username` via `spring.liquibase.parameters` (and by
+`parameter.username` in `liquibase.properties` for `./gradlew` runs):
 
 ```yaml
 - changeSet:
@@ -66,8 +69,8 @@ So after the table changesets, always append a changeset granting access:
     changes:
       - sql:
           sql: >-
-            GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE <table_name> TO app_user;
-            GRANT SELECT, UPDATE, USAGE ON SEQUENCE <table_name>_id_seq TO app_user;
+            GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE <table_name> TO ${username};
+            GRANT SELECT, UPDATE, USAGE ON SEQUENCE <table_name>_id_seq TO ${username};
 ```
 
 The sequence grant uses the `<table_name>_id_seq` name that CockroachDB

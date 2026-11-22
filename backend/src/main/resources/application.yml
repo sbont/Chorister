@@ -36,6 +36,8 @@ spring:
     drop-first: false
     contexts: crdb
     enabled: true
+    parameters:
+      username: ${chorister.datasource.user.username}
   data:
     rest:
       detection-strategy: default

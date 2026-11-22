@@ -1140,14 +1140,14 @@ databaseChangeLog:
       changes:
         - sql:
             sql: >-
-              GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE proper TO app_user;
-              GRANT SELECT, UPDATE, USAGE ON SEQUENCE proper_id_seq TO app_user;
+              GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE proper TO ${username};
+              GRANT SELECT, UPDATE, USAGE ON SEQUENCE proper_id_seq TO ${username};
   - changeSet:
       id: grant-app-user-reading
       author: Steven.Bontenbal
       changes:
         - sql:
             sql: >-
-              GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE reading TO app_user;
-              GRANT SELECT, UPDATE, USAGE ON SEQUENCE reading_id_seq TO app_user;
+              GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE reading TO ${username};
+              GRANT SELECT, UPDATE, USAGE ON SEQUENCE reading_id_seq TO ${username};
 
