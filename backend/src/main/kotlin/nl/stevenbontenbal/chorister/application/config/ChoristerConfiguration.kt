@@ -1,9 +1,12 @@
 package nl.stevenbontenbal.chorister.application.config
 
+import com.fasterxml.jackson.databind.ObjectMapper
 import com.zaxxer.hikari.HikariDataSource
 import nl.stevenbontenbal.chorister.api.CanonicalLinkCollector
 import nl.stevenbontenbal.chorister.api.ChoirContextFilter
 import nl.stevenbontenbal.chorister.api.SpaCsrfTokenRequestHandler
+import nl.stevenbontenbal.chorister.api.mcp.McpApiTokenFilter
+import nl.stevenbontenbal.chorister.api.mcp.McpErrorLoggingFilter
 import nl.stevenbontenbal.chorister.application.songs.CategorisationService
 import nl.stevenbontenbal.chorister.application.songs.FileService
 import nl.stevenbontenbal.chorister.application.users.RegistrationService
@@ -16,10 +19,13 @@ import nl.stevenbontenbal.chorister.persistence.ChoirAwareDataSource
 import org.modelmapper.ModelMapper
 import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties
 import org.springframework.boot.autoconfigure.liquibase.LiquibaseDataSource
+import org.springframework.boot.autoconfigure.security.SecurityProperties
 import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.boot.web.servlet.FilterRegistrationBean
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Primary
+import org.springframework.core.annotation.Order
 import org.springframework.data.domain.AuditorAware
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing
 import org.springframework.data.rest.core.config.RepositoryRestConfiguration
@@ -34,6 +40,7 @@ import org.springframework.security.config.annotation.web.invoke
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository
 import org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
 import org.springframework.web.cors.CorsConfiguration
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 import org.springframework.web.servlet.config.annotation.CorsRegistry
@@ -46,6 +53,30 @@ import javax.sql.DataSource
 class ChoristerConfiguration(
     private val properties: ChoristerProperties
 ) {
+
+    @Bean
+    fun mcpErrorLoggingFilter(objectMapper: ObjectMapper): FilterRegistrationBean<McpErrorLoggingFilter> {
+        val registration = FilterRegistrationBean(McpErrorLoggingFilter(objectMapper))
+        registration.addUrlPatterns("/mcp/*")
+        // Just before the security filter chain, so rejected requests are logged too.
+        registration.order = SecurityProperties.DEFAULT_FILTER_ORDER - 1
+        return registration
+    }
+
+    @Bean
+    @Order(1)
+    @Throws(Exception::class)
+    fun mcpSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
+        http {
+            securityMatcher("/mcp/**")
+            addFilterBefore<UsernamePasswordAuthenticationFilter>(McpApiTokenFilter(properties.mcp.apiToken))
+            authorizeHttpRequests {
+                authorize("/mcp/**", authenticated)
+            }
+            csrf { disable() }
+        }
+        return http.build()
+    }
 
     @Bean
     @Throws(Exception::class)

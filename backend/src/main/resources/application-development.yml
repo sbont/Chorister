@@ -36,6 +36,7 @@ debug: false
 logging:
   level:
     nl.stevenbontenbal.chorister: DEBUG
+    io.modelcontextprotocol: DEBUG
     org.hibernate.stat: DEBUG
 #    org.hibernate.SQL: DEBUG
     org.springframework:

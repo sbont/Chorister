@@ -1,12 +1,20 @@
 chorister:
   title: Chorister
   version: 0.1
+  mcp:
+    api-token: ${CHORISTER_MCP_API_TOKEN:}
 server:
   port: 8090
   compression:
     enabled: true
   forward-headers-strategy: framework
 spring:
+  ai:
+    mcp:
+      server:
+        name: chorister
+        version: ${chorister.version}
+        protocol: streamable
   jackson:
     mapper:
       accept-case-insensitive-enums: true

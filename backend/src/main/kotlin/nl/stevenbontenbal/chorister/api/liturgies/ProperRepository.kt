@@ -1,22 +1,16 @@
 package nl.stevenbontenbal.chorister.api.liturgies
 
+import nl.stevenbontenbal.chorister.domain.rites.IProperRepository
 import nl.stevenbontenbal.chorister.domain.rites.Proper
-import nl.stevenbontenbal.chorister.domain.rites.ProperType
-import org.springframework.data.repository.CrudRepository
 import org.springframework.data.rest.core.annotation.RepositoryRestResource
 import org.springframework.data.rest.core.annotation.RestResource
-import java.util.Optional
 
 /**
  * Read-only: propers are reference data, entered by an importer or the
  * backend, not through the API.
  */
 @RepositoryRestResource
-interface ProperRepository : CrudRepository<Proper, Long> {
-    fun findByDayReference(dayReference: String): Iterable<Proper>
-
-    fun findByDayReferenceAndType(dayReference: String, type: ProperType): Optional<Proper>
-
+interface ProperRepository : IProperRepository {
     @RestResource(exported = false)
     override fun <T : Proper> save(entity: T): T
 

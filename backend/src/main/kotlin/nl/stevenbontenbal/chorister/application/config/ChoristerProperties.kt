@@ -9,10 +9,15 @@ data class ChoristerProperties(
     val version: String,
     val baseUrl: String,
     val datasource: DataSource,
+    val mcp: Mcp = Mcp(),
 ) {
     data class DataSource(
         val system: DataSourceProperties,
         val user: DataSourceProperties,
+    )
+
+    data class Mcp(
+        val apiToken: String? = null,
     )
 
     companion object

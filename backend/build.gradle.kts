@@ -40,9 +40,17 @@ liquibase {
     runList = "main"
 }
 
+dependencyManagement {
+    imports {
+        mavenBom("org.springframework.ai:spring-ai-bom:1.1.8")
+    }
+}
+
 dependencies {
     "kapt"("org.springframework.boot:spring-boot-configuration-processor")
     annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
+
+    implementation("org.springframework.ai:spring-ai-starter-mcp-server-webmvc")
 
     implementation("aws.sdk.kotlin:s3:1.3.56")
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
