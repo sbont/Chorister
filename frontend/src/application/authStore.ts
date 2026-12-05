@@ -61,8 +61,21 @@ export const useAuth = defineStore('auth', () => {
         }
         
         userManager.events.addAccessTokenExpired(() => {
-            console.log("Access token expired. Logging out...");
-            useAuth().removeSession();
+            console.log("Access token expired. Attempting silent renew...");
+            userManager.signinSilent()
+                .then(u => {
+                    if (u) {
+                        console.log("Silent renew succeeded after token expiry");
+                        setUser(u);
+                    } else {
+                        console.log("Silent renew returned no user. Clearing local session.");
+                        resetUser();
+                    }
+                })
+                .catch(error => {
+                    console.warn("Silent renew failed. Clearing local session without redirect:", error);
+                    resetUser();
+                });
         });
     }
 
@@ -161,11 +174,6 @@ export const useAuth = defineStore('auth', () => {
         })
     }
 
-    function removeSession() {
-        user.value = null;
-        return userManager.signinRedirect();
-    }
-
     function getUserZitadelId() {
         return user.value?.profile?.sub;
     }
@@ -178,5 +186,5 @@ export const useAuth = defineStore('auth', () => {
         return equalsOrGreaterThan(role.value, minimumAccessLevel);
     }
 
-    return { role, isLoggedIn, getAccessToken, handleLoginRedirect, handleLogoutRedirect, init, login, logout, removeSession, userCan }
+    return { role, isLoggedIn, getAccessToken, handleLoginRedirect, handleLogoutRedirect, init, login, logout, userCan }
 });
