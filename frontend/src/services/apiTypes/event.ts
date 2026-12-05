@@ -8,6 +8,7 @@ interface Event extends Identifiable {
     name: string,
     date: Date,
     choir?: Uri,
+    withLiturgy?: boolean,
 }
 
 export type EventIn = Event & WithEmbedded<"entries", Array<EventEntryIn>> & ApiEntityWith<EventEntriesLink>;

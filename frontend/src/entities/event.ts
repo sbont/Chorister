@@ -5,7 +5,8 @@ export interface Event extends Entity {
     id?: number,
     name: string,
     date: Date,
-    entries: EntityCollectionRef<EventEntry>
+    entries: EntityCollectionRef<EventEntry>,
+    withLiturgy?: boolean
 }
 
 export interface EventEntry extends Entity {

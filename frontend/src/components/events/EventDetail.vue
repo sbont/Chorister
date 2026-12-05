@@ -1,38 +1,67 @@
 <template>
     <div class="event-detail">
         <DetailHeader
-            :mode="pageState" :title="event?.name" :subtitle="event ? format(event?.date) : ''"
-            :custom-actions="[{ 'label': 'Export texts', action: exportText, accessLevel: 'EDITOR' }, { 'label': 'Get playlist', action: navigateToPlaylist, accessLevel: 'EDITOR' }, { 'label': 'Missalette', action: navigateToMissalette, accessLevel: 'EDITOR' }]"
+            :mode="pageState"
+            :title="event?.name"
+            :subtitle="event ? format(event?.date) : ''"
+            :custom-actions="[
+                { label: 'Export texts', action: exportText, accessLevel: 'EDITOR' },
+                { label: 'Get playlist', action: navigateToPlaylist, accessLevel: 'EDITOR' },
+                { label: 'Missalette', action: navigateToMissalette, accessLevel: 'EDITOR' },
+            ]"
             entity="event"
             :saving="saving"
             @edit="edit"
             @cancel-edit="cancelEdit"
-            @save="save" />
+            @save="save"
+        />
 
         <div v-if="!loading">
-            <div class="event-info m-3 is-flex is-justify-content-flex-end">
-                <div v-if="pageState != 'view' && draftValues" class="field is-horizontal is-flex-grow-1 mr-3">
-                    <div class="field-label is-normal">
-                        <label class="label">Name</label>
-                    </div>
-                    <div class="field-body">
-                        <div class="field" :class="{ static: false }">
-                            <div class="control">
-                                <input  
-                                    v-model="draftValues.name" class="input" type="text"
-                                    placeholder="Easter Morning Service" />
+            <div class="event-info m-3 columns">
+                <div class="column is-half">
+                    <div>
+                        <div v-if="pageState != 'view' && draftValues" class="field is-horizontal">
+                            <div class="field-label is-normal">
+                                <label class="label">Name</label>
+                            </div>
+                            <div class="field-body">
+                                <div class="field" :class="{ static: false }">
+                                    <div class="control">
+                                        <input
+                                            v-model="draftValues.name"
+                                            class="input"
+                                            type="text"
+                                            placeholder="Easter Morning Service"
+                                        />
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                </div>
-                <div v-if="pageState != 'view' && draftValues" class="field is-horizontal is-flex-grow-1 mr-3">
-                    <div class="field-label is-normal">
-                        <label class="label">Date</label>
-                    </div>
-                    <div class="field-body">
-                        <div class="field" :class="{ static: false }">
-                            <div class="control">
-                                <input v-model="draftValues.date" class="input" type="date" />
+                        <div v-if="pageState != 'view' && draftValues" class="field is-horizontal">
+                            <div class="field-label is-normal">
+                                <label class="label">Date</label>
+                            </div>
+                            <div class="field-body">
+                                <div class="field" :class="{ static: false }">
+                                    <div class="control">
+                                        <input v-model="draftValues.date" class="input" type="date" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div v-if="pageState == 'create' && draftValues" class="field is-horizontal">
+                            <div class="field-label is-normal">
+                                <label class="label">Liturgy</label>
+                            </div>
+                            <div class="field-body">
+                                <div class="field">
+                                    <div class="control">
+                                        <label class="checkbox">
+                                            <input v-model="draftValues.withLiturgy" type="checkbox" />
+                                            Create Mass liturgy
+                                        </label>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -65,10 +94,10 @@ const draftValues = ref<DraftEvent | null>(null);
 const loading = ref(true);
 const saving = ref(false);
 const error = ref<string | null>(null);
-const pageState = ref<PageMode>()
+const pageState = ref<PageMode>();
 if (route.name === "NewEvent") {
-    draftValues.value = {};
-    pageState.value = "create"
+    draftValues.value = { withLiturgy: true };
+    pageState.value = "create";
     loading.value = false;
 } else {
     pageState.value = "view";
@@ -87,8 +116,7 @@ const format = (date: Date) => new Date(date).toLocaleDateString();
 const save = async () => {
     saving.value = true;
     let newEvent = draftValues.value as Event;
-    if (!newEvent)
-        return;
+    if (!newEvent) return;
 
     const isNewEvent = isNew(newEvent);
     if (!newEvent.name && !newEvent.date) {
@@ -99,8 +127,7 @@ const save = async () => {
         error.value = null;
     }
 
-    if (!newEvent.name)
-        newEvent.name = new Date(newEvent.date).toLocaleDateString();
+    if (!newEvent.name) newEvent.name = new Date(newEvent.date).toLocaleDateString();
 
     newEvent = await store.save(newEvent);
     pageState.value = "view";
@@ -117,19 +144,17 @@ const save = async () => {
 
 const edit = () => {
     draftValues.value = event.value as DraftEvent;
-    pageState.value = "edit"
+    pageState.value = "edit";
 };
 
 const cancelEdit = () => {
     draftValues.value = null;
-    pageState.value = "view"
+    pageState.value = "view";
 };
 
 const remove = () => {
-    if (event.value)
-        store.delete(event.value).then(() =>
-            router.push({ name: "Planning" }));
-}
+    if (event.value) store.delete(event.value).then(() => router.push({ name: "Planning" }));
+};
 
 const exportText = () => {
     const link = router.resolve({
@@ -147,22 +172,25 @@ const navigateToMissalette = () => {
 };
 
 const createPlaylistUrl = () => {
-  const youtubePrefix = 'https://www.youtube.com/watch?v=';
-  const entries = computed(() => event.value?.uri ? getEntries.value(event.value.uri) : []);
-  const youtubeIds = entries.value.sort(e => e.sequence).map(e => e.song?.embedded?.recordingUrl).map(url => {
-    if (url && url.indexOf(youtubePrefix) > -1) {
-      return url.substring(youtubePrefix.length);
-    } else {
-      return null;
-    }
-  }).filter(notNullOrUndefined);
-  const baseUrl = 'https://www.youtube.com/watch_videos?video_ids=';
-  return baseUrl + youtubeIds.join(',');
-}
+    const youtubePrefix = "https://www.youtube.com/watch?v=";
+    const entries = computed(() => (event.value?.uri ? getEntries.value(event.value.uri) : []));
+    const youtubeIds = entries.value
+        .sort((e) => e.sequence)
+        .map((e) => e.song?.embedded?.recordingUrl)
+        .map((url) => {
+            if (url && url.indexOf(youtubePrefix) > -1) {
+                return url.substring(youtubePrefix.length);
+            } else {
+                return null;
+            }
+        })
+        .filter(notNullOrUndefined);
+    const baseUrl = "https://www.youtube.com/watch_videos?video_ids=";
+    return baseUrl + youtubeIds.join(",");
+};
 
 const navigateToPlaylist = () => {
-  const link = createPlaylistUrl();
-  window.open(link, "_blank");
-}
-
+    const link = createPlaylistUrl();
+    window.open(link, "_blank");
+};
 </script>
