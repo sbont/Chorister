@@ -19,8 +19,8 @@ import java.time.LocalDate
  * Composes the order of Mass for a date. The liturgy is a non-persisted value
  * object: the same date and language always produce the same liturgy. The
  * [LiturgicalCalendar] determines which elements exist (Gloria, Creed, second
- * reading); readings come from the [IReadingsProvider] (until replaced by our
- * own persisted readings repository) and ordinary texts from
+ * reading); readings come from the [IReadingsProvider] (persisted readings
+ * when available, Universalis as backup) and ordinary texts from
  * [OrdinaryTextCatalog].
  */
 @Component
