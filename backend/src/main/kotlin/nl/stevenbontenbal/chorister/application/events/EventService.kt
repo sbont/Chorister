@@ -14,6 +14,14 @@ class EventService(
 ) {
 
     @Transactional
+    fun createEvent(event: Event, entries: List<EventEntry>): Event {
+        eventRepository.save(event)
+        event.entries.addAll(entries)
+        eventEntryRepository.saveAll(entries)
+        return event
+    }
+
+    @Transactional
     fun updateEventEntries(eventId: Long, newEntries: List<EventEntry>): Event {
         val event = eventRepository.findById(eventId).orElseThrow { IllegalArgumentException("Event not found with id: $eventId") }
         val currentEntries = event.entries.toList()
