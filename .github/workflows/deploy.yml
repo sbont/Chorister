@@ -77,16 +77,19 @@ jobs:
         key: ${{ secrets.SSH_KEY }}
         script: sudo systemctl restart chorister
 
-  db-migration: 
+  db-migration:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v3
+    - name: Write Liquibase defaults
+      run: echo "parameter.username=${{ secrets.PRODUCTION_APP_DB_USERNAME }}" > liquibase-ci.properties
     - name: Migrate DB changes
       uses: liquibase-github-actions/update@v4.23.0
-      with:        
+      with:
         url: "jdbc:postgresql://common-werebat-6703.7tc.cockroachlabs.cloud:26257/chorister"
         classpath: "backend/src/main/resources"
         changelogFile: "backend/src/main/resources/db/changelog/changelog-master.yaml"
         username: "${{ secrets.PRODUCTION_DB_USERNAME }}"
         password: "${{ secrets.PRODUCTION_DB_PASSWORD }}"
         driver: "org.postgresql.Driver"
+        defaultsFile: "liquibase-ci.properties"
