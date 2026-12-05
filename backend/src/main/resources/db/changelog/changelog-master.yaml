@@ -1150,4 +1150,11 @@ databaseChangeLog:
             sql: >-
               GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE reading TO ${username};
               GRANT SELECT, UPDATE, USAGE ON SEQUENCE reading_id_seq TO ${username};
+  - changeSet:
+      id: grant-app-user-song-category
+      author: Steven.Bontenbal
+      changes:
+        - sql:
+            sql: >-
+              GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE song_category TO ${username};
 
