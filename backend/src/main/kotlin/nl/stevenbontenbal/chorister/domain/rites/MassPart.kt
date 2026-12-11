@@ -8,7 +8,7 @@ enum class MassPart(
     val sungByDefault: Boolean = false,
 ) {
     ENTRANCE(ContentKind.SONG, 10, sungByDefault = true),
-    PENITENTIAL_ACT(ContentKind.PROPER_TEXT, 20),
+    PENITENTIAL_ACT(ContentKind.ORDINARY_TEXT, 20),
     KYRIE(ContentKind.ORDINARY_TEXT, 30),
     GLORIA(ContentKind.ORDINARY_TEXT, 40),
     COLLECT(ContentKind.PROPER_TEXT, 50),

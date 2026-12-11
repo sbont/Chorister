@@ -5,21 +5,26 @@ import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import nl.stevenbontenbal.chorister.application.readings.Copyright
 import nl.stevenbontenbal.chorister.application.readings.IReadingsProvider
 import nl.stevenbontenbal.chorister.application.readings.Reading
 import nl.stevenbontenbal.chorister.application.readings.Readings
+import nl.stevenbontenbal.chorister.domain.rites.IProperRepository
 import nl.stevenbontenbal.chorister.domain.rites.LiturgicalCalendar
 import nl.stevenbontenbal.chorister.domain.rites.MassPart
+import nl.stevenbontenbal.chorister.domain.rites.Proper
+import nl.stevenbontenbal.chorister.domain.rites.ProperType
 import nl.stevenbontenbal.chorister.shared.Failure
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
 
 class LiturgyComposerTests {
     private val readingsProvider: IReadingsProvider = mockk()
-    private val composer = LiturgyComposer(readingsProvider, LiturgicalCalendar())
+    private val properRepository: IProperRepository = mockk()
+    private val composer = LiturgyComposer(readingsProvider, LiturgicalCalendar(), properRepository)
 
     private fun readings(
         reading2: Reading? = null,
@@ -129,10 +134,10 @@ class LiturgyComposerTests {
         val liturgy = (composer.getLiturgy(date, "en") as Either.Right).value
 
         val kyrie = liturgy.items.first { it.part == MassPart.KYRIE }
-        kyrie.text shouldStartWith "Kyrie eleison"
-        kyrie.translation shouldBe "la"
+        kyrie.text shouldStartWith "Lord, have mercy"
+        kyrie.translation shouldBe "en"
         val gloria = liturgy.items.first { it.part == MassPart.GLORIA }
-        gloria.text shouldStartWith "Gloria in excelsis Deo"
+        gloria.text shouldStartWith "Glory to God in the highest"
     }
 
     @Test
@@ -167,5 +172,66 @@ class LiturgyComposerTests {
         val result = composer.getLiturgy(date, "en")
 
         (result as Either.Left).value shouldBe Failure.DateNotInNearFuture
+    }
+
+    @org.junit.jupiter.api.BeforeEach
+    fun withoutPersistedPropers() {
+        every { properRepository.findByDayReference(any()) } returns emptyList()
+    }
+
+    @Test
+    fun `attaches the persisted collect to the collect part`() = runTest {
+        val date = LocalDate.of(2026, 11, 1)
+        coEvery { readingsProvider.getReadings(date) } returns Either.Right(readings())
+        every { properRepository.findByDayReference("england-wales:day:all-saints") } returns listOf(
+            Proper(dayReference = "england-wales:day:all-saints", type = ProperType.COLLECT, text = "Almighty ever-living God...", translation = "en"),
+        )
+
+        val liturgy = (composer.getLiturgy(date, "en") as Either.Right).value
+
+        liturgy.items.first { it.part == MassPart.COLLECT }.text shouldBe "Almighty ever-living God..."
+    }
+
+    @Test
+    fun `serves the penitential act as an ordinary text and the universal prayer without text`() = runTest {
+        val date = LocalDate.of(2026, 11, 1)
+        coEvery { readingsProvider.getReadings(date) } returns Either.Right(readings())
+
+        val liturgy = (composer.getLiturgy(date, "en") as Either.Right).value
+
+        val penitentialAct = liturgy.items.first { it.part == MassPart.PENITENTIAL_ACT }
+        penitentialAct.text shouldStartWith "I confess"
+        penitentialAct.translation shouldBe "en"
+        liturgy.items.first { it.part == MassPart.COLLECT }.text shouldBe null
+        liturgy.items.first { it.part == MassPart.UNIVERSAL_PRAYER }.text shouldBe null
+    }
+
+    @Test
+    fun `still composes when the proper repository fails`() = runTest {
+        val date = LocalDate.of(2026, 11, 1)
+        coEvery { readingsProvider.getReadings(date) } returns Either.Right(readings())
+        every { properRepository.findByDayReference(any()) } throws IllegalStateException("database unavailable")
+
+        val liturgy = (composer.getLiturgy(date, "en") as Either.Right).value
+
+        liturgy.items.first { it.part == MassPart.COLLECT }.text shouldBe null
+        liturgy.items.first { it.part == MassPart.READING_1 }.reference shouldBe "Revelation 7:2-4"
+    }
+
+    @Test
+    fun `fills the additional psalms with their text`() = runTest {
+        val date = LocalDate.of(2026, 4, 4)
+        coEvery { readingsProvider.getReadings(date) } returns Either.Right(
+            readings(
+                reading3 = Reading(source = "Exodus 14:15-15:1", text = "The Lord said to Moses..."),
+                psalm3 = Reading(source = "Exodus 15", text = "I will sing to the Lord..."),
+            )
+        )
+
+        val liturgy = (composer.getLiturgy(date, "en") as Either.Right).value
+
+        val psalm3 = liturgy.items.first { it.part == MassPart.PSALM_3 }
+        psalm3.text shouldStartWith "I will sing to the Lord"
+        psalm3.reference shouldBe "Exodus 15"
     }
 }

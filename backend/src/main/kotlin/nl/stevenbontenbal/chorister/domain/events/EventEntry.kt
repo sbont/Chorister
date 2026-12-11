@@ -26,6 +26,7 @@ class EventEntry(
     var sequence: Int = event?.entries?.size?.plus(1) ?: 0,
     @Enumerated(EnumType.STRING)
     var part: MassPart? = null,
+    var variation: String? = null,
 ) {
     @PrePersist
     @PreUpdate

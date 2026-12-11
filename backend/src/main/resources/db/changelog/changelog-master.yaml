@@ -1158,3 +1158,14 @@ databaseChangeLog:
             sql: >-
               GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE song_category TO ${username};
 
+  - changeSet:
+      id: add-variation-to-event-entry
+      author: Steven.Bontenbal
+      changes:
+        - addColumn:
+            columns:
+              - column:
+                  name: variation
+                  type: VARCHAR(255)
+            tableName: event_entry
+

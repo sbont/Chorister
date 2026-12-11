@@ -15,4 +15,5 @@ interface EventEntryProjection {
     var label: String?
     var sequence: Int
     var part: MassPart?
+    var variation: String?
 }
