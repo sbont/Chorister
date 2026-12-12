@@ -118,6 +118,26 @@ tasks.withType<Test> {
     useJUnitPlatform()
 }
 
+tasks.named<Test>("test") {
+    useJUnitPlatform {
+        excludeTags("performance")
+    }
+}
+
+tasks.register<Test>("performanceTest") {
+    group = "verification"
+    description = "Measures API endpoint performance (tagged 'performance')."
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform {
+        includeTags("performance")
+    }
+    testLogging {
+        showStandardStreams = true
+    }
+    shouldRunAfter(tasks.test)
+}
+
 tasks.getByName<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
     sourceResources(sourceSets["main"])
 }
