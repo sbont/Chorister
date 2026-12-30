@@ -12,6 +12,7 @@
             entity="event"
             :saving="saving"
             @edit="edit"
+            @delete="remove"
             @cancel-edit="cancelEdit"
             @save="save"
         />
@@ -153,7 +154,7 @@ const cancelEdit = () => {
 };
 
 const remove = () => {
-    if (event.value) store.delete(event.value).then(() => router.push({ name: "Planning" }));
+    if (event.value) store.delete(event.value).then(() => router.push({ path: "/planning/upcoming" }));
 };
 
 const exportText = () => {

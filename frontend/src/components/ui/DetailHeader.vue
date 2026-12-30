@@ -54,7 +54,6 @@
         </div>
     </div>
 </section>
-<ConfirmDialog key="delete"></ConfirmDialog>
 </template>
 
 <script setup lang="ts">
@@ -64,7 +63,6 @@ import { PageMode } from '@/types';
 import { Role } from '@/types/role';
 import { storeToRefs } from 'pinia';
 import { useConfirm } from 'primevue/useconfirm';
-import ConfirmDialog from 'primevue/confirmdialog';
 import { useRouter } from 'vue-router';
 
 const emit = defineEmits(["edit", "delete", "cancelEdit", "save"]);
